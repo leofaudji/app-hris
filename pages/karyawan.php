@@ -32,7 +32,7 @@ if (!$is_spa_request) {
                     <tr>
                         <th>NIK</th>
                         <th>Nama Lengkap</th>
-                        <th>Posisi</th>
+                        <th>Divisi / Jabatan</th>
                         <th>Tanggal Bergabung</th>
                         <th class="text-end">Gaji Pokok</th>
                         <th>Status</th>
@@ -74,8 +74,18 @@ if (!$is_spa_request) {
                 <input type="text" class="form-control" id="nama_lengkap" name="nama_lengkap" required>
             </div>
             <div class="mb-3">
-                <label for="posisi" class="form-label">Posisi / Jabatan</label>
-                <input type="text" class="form-control" id="posisi" name="posisi">
+                <label for="division_id" class="form-label">Divisi</label>
+                <select class="form-select" id="division_id" name="division_id">
+                    <option value="">-- Pilih Divisi --</option>
+                    <!-- Opsi dimuat oleh JavaScript -->
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="position_id" class="form-label">Jabatan</label>
+                <select class="form-select" id="position_id" name="position_id">
+                    <option value="">-- Pilih Jabatan --</option>
+                    <!-- Opsi dimuat oleh JavaScript -->
+                </select>
             </div>
             <div class="mb-3">
                 <label for="tanggal_bergabung" class="form-label">Tanggal Bergabung</label>

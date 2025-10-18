@@ -97,9 +97,35 @@ $log_cleanup_days = (int)($app_settings['log_cleanup_interval_days'] ?? 180);
         </li>
 
         <!-- HRIS & Payroll -->
-        <li class="sidebar-header">HRIS & Payroll</li>
+        <li class="sidebar-header">HRIS</li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/divisi') ?>"><i class="bi bi-diagram-3-fill"></i> Divisi</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/jabatan') ?>"><i class="bi bi-person-badge-fill"></i> Jabatan</a>
+        </li>
         <li class="nav-item">
             <a class="nav-link" href="<?= base_url('/karyawan') ?>"><i class="bi bi-people-fill"></i> Manajemen Karyawan</a>
+        </li>
+        <li class="sidebar-header">Absensi</li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/golongan-absensi') ?>"><i class="bi bi-calendar-check-fill"></i> Golongan Absensi</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/status-absensi') ?>"><i class="bi bi-check-square-fill"></i> Status Absensi</a>
+        </li>
+        <li class="sidebar-header">Payroll</li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/periode-gaji') ?>"><i class="bi bi-calendar-range-fill"></i> Periode Gaji</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/golongan-gaji') ?>"><i class="bi bi-tags-fill"></i> Golongan Gaji</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/komponen-gaji') ?>"><i class="bi bi-puzzle-fill"></i> Komponen Gaji</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="<?= base_url('/konfigurasi-gaji') ?>"><i class="bi bi-gear-wide-connected"></i> Konfigurasi Gaji</a>
         </li>
         <li class="nav-item">
             <a class="nav-link" href="<?= base_url('/penggajian') ?>"><i class="bi bi-cash-stack"></i> Penggajian</a>
@@ -183,10 +209,35 @@ $log_cleanup_days = (int)($app_settings['log_cleanup_interval_days'] ?? 180);
             </button>
 
             <div class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-person-circle"></i> <?= htmlspecialchars($_SESSION['username']) ?>
+                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-grid-3x3-gap-fill fs-4"></i>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-macos" aria-labelledby="navbarDropdown">
+                    <li class="dropdown-submenu">
+                        <a class="dropdown-item dropdown-toggle" href="#"><i class="bi bi-wallet2 me-2"></i>Keuangan</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="<?= base_url('/transaksi') ?>">Transaksi</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/entri-jurnal') ?>">Entri Jurnal</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/daftar-jurnal') ?>">Daftar Jurnal</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/buku-besar') ?>">Buku Besar</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/laporan') ?>">Laporan Keuangan</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/anggaran') ?>">Anggaran</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/analisis-rasio') ?>">Analisis Rasio</a></li>
+                        </ul>
+                    </li>
+                    <li class="dropdown-submenu">
+                        <a class="dropdown-item dropdown-toggle" href="#"><i class="bi bi-people-fill me-2"></i>HRIS & Payroll</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="<?= base_url('/divisi') ?>">Divisi</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/jabatan') ?>">Jabatan</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/karyawan') ?>">Manajemen Karyawan</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/golongan-gaji') ?>">Golongan Gaji</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/penggajian') ?>">Proses Penggajian</a></li>
+                        </ul>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item d-flex align-items-center" href="#" id="theme-switcher"><i class="bi bi-moon-stars-fill me-2"></i><span id="theme-switcher-text">Mode Gelap</span></a></li>
                     <li><div class="dropdown-item d-flex align-items-center justify-content-between">
                             <label for="theme-color-picker" class="d-flex align-items-center"><i class="bi bi-palette-fill me-2"></i>Warna Tema</label>

@@ -186,6 +186,40 @@ body.dark-mode #sidebar-toggle-btn {
     color: var(--cf-text-color);
 }
 
+.top-navbar .nav-link:hover {
+    background-color: var(--cf-table-striped-bg);
+    border-radius: 6px;
+}
+
+/* Kustomisasi untuk tombol menu dropdown pengguna (pojok kanan atas) */
+.top-navbar .dropdown > .nav-link.dropdown-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%; /* Membuatnya bulat */
+    background-color: var(--cf-table-striped-bg); /* Warna abu-abu terang */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0; /* Menghapus padding default */
+    transition: background-color 0.2s ease-in-out;
+}
+
+/* Efek hover dan saat menu aktif (diklik) */
+.top-navbar .dropdown > .nav-link.dropdown-toggle:hover,
+.top-navbar .dropdown > .nav-link.dropdown-toggle.show {
+    background-color: var(--cf-border-color); /* Warna abu-abu sedikit lebih gelap */
+}
+
+/* Memastikan warna ikon tetap sesuai tema */
+.top-navbar .dropdown > .nav-link.dropdown-toggle .bi {
+    color: var(--cf-text-color);
+    transition: color 0.2s ease-in-out;
+}
+
+.top-navbar .dropdown > .nav-link.dropdown-toggle.show .bi {
+    color: var(--cf-blue); /* Mengubah warna ikon menjadi warna tema */
+}
+
 .main-content {
     flex: 1;
     padding: 1.5rem;
@@ -284,6 +318,52 @@ body.dark-mode .dropdown-menu {
 body.dark-mode .text-muted {
     color: var(--cf-text-muted-color) !important;
 }
+
+/* Dropdown Submenu Styling */
+.dropdown-menu-macos {
+    padding: 0.5rem;
+    border-radius: 12px;
+}
+.dropdown-menu-macos .dropdown-item {
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+}
+.dropdown-submenu {
+    position: relative;
+}
+.dropdown-submenu .dropdown-menu {
+    top: -8px; /* Adjust vertical position */
+    /* Mengubah posisi agar terbuka ke kiri */
+    right: 100%;
+    left: auto;
+    margin-right: .1rem;
+    display: none;
+}
+.dropdown-submenu:hover > .dropdown-menu {
+    display: block;
+}
+.dropdown-submenu > a:after {
+    display: block;
+    content: " ";
+    float: right;
+    width: 0;
+    height: 0;
+    border-color: transparent;
+    border-style: solid;
+    border-width: 5px 0 5px 5px;
+    border-left-color: var(--cf-text-muted-color);
+    margin-top: 5px;
+    margin-right: -10px;
+}
+.top-navbar .dropdown-toggle::after {
+    display: none;
+}
+
+/* Menghilangkan panah pada submenu juga */
+.dropdown-menu .dropdown-toggle::after {
+    display: none;
+}
+
 
 /* --- Sidebar Overlay untuk mobile --- */
 .sidebar-overlay {

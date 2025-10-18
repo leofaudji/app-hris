@@ -236,8 +236,16 @@ function runPageScripts(path) {
         initRekonsiliasiBankPage();
     } else if (cleanPath === '/aset-tetap') {
         initAsetTetapPage();
+    } else if (cleanPath === '/penggajian') {
+        initPenggajianPage();
+    } else if (cleanPath === '/divisi') {
+        initDivisiPage();
+    } else if (cleanPath === '/jabatan') {
+        initJabatanPage();
+    } else if (['/golongan-absensi', '/status-absensi', '/periode-gaji', '/golongan-gaji', '/komponen-gaji', '/konfigurasi-gaji'].includes(cleanPath)) {
+        return; // Halaman HRIS lain yang belum diimplementasikan
     } else if (cleanPath === '/karyawan') {
-        initKaryawanPage();
+        initKaryawanPage(); // Pastikan fungsi ini dipanggil
     } else if (cleanPath === '/buku-panduan') {
         // Halaman ini statis dan tidak memerlukan inisialisasi JavaScript.
         // Cukup daftarkan agar tidak error dan hentikan eksekusi.
@@ -249,18 +257,315 @@ function runPageScripts(path) {
 // PAGE-SPECIFIC INITIALIZATION FUNCTIONS
 // =================================================================================
 
+function initDivisiPage() {
+    const tableBody = document.getElementById('divisi-table-body');
+    const modalEl = document.getElementById('divisiModal');
+    const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+    const form = document.getElementById('divisi-form');
+    const saveBtn = document.getElementById('save-divisi-btn');
+
+    if (!tableBody) return;
+
+    async function loadDivisi() {
+        tableBody.innerHTML = `<tr><td colspan="3" class="text-center p-5"><div class="spinner-border"></div></td></tr>`;
+        
+        try {
+            const response = await fetch(`${basePath}/api/divisi`);
+            const result = await response.json();
+
+            if (result.status !== 'success') throw new Error(result.message);
+
+            tableBody.innerHTML = '';
+            if (result.data.length > 0) {
+                result.data.forEach(d => {
+                    const row = `
+                        <tr>
+                            <td>${d.nama_divisi}</td>
+                            <td>${d.deskripsi || '-'}</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-info edit-btn" data-id="${d.id}" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+                                <button class="btn btn-sm btn-danger delete-btn" data-id="${d.id}" data-nama="${d.nama_divisi}" title="Hapus"><i class="bi bi-trash-fill"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="3" class="text-center">Belum ada divisi yang ditambahkan.</td></tr>';
+            }
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="3" class="text-center text-danger">Gagal memuat data: ${error.message}</td></tr>`;
+        }
+    }
+
+    saveBtn.addEventListener('click', async () => {
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            showToast('Harap isi semua field yang wajib.', 'error');
+            return;
+        }
+        form.classList.remove('was-validated');
+
+        const formData = new FormData(form);
+        const originalBtnHtml = saveBtn.innerHTML;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Menyimpan...`;
+
+        try {
+            const response = await fetch(`${basePath}/api/divisi`, { method: 'POST', body: formData });
+            const result = await response.json();
+            showToast(result.message, result.status === 'success' ? 'success' : 'error');
+
+            if (result.status === 'success') {
+                modal.hide();
+                loadDivisi();
+            }
+        } catch (error) {
+            showToast('Terjadi kesalahan jaringan.', 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalBtnHtml;
+        }
+    });
+
+    tableBody.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.edit-btn');
+        if (editBtn) {
+            const id = editBtn.dataset.id;
+            const response = await fetch(`${basePath}/api/divisi?action=get_single&id=${id}`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                const d = result.data;
+                document.getElementById('divisiModalLabel').textContent = 'Edit Divisi';
+                form.reset();
+                document.getElementById('divisi-id').value = d.id;
+                document.getElementById('divisi-action').value = 'update';
+                document.getElementById('nama_divisi').value = d.nama_divisi;
+                document.getElementById('deskripsi').value = d.deskripsi;
+                modal.show();
+            }
+        }
+
+        const deleteBtn = e.target.closest('.delete-btn');
+        if (deleteBtn) {
+            const { id, nama } = deleteBtn.dataset;
+            if (confirm(`Yakin ingin menghapus divisi "${nama}"?`)) {
+                const formData = new FormData(); // Tidak perlu validasi form di sini
+                formData.append('action', 'delete');
+                formData.append('id', id);
+                const response = await fetch(`${basePath}/api/divisi`, { method: 'POST', body: formData });
+                const result = await response.json();
+                showToast(result.message, result.status === 'success' ? 'success' : 'error');
+                if (result.status === 'success') loadDivisi();
+            }
+        }
+    });
+
+    modalEl.addEventListener('show.bs.modal', (e) => {
+        const button = e.relatedTarget;
+        if (button && button.dataset.action === 'add') {
+            document.getElementById('divisiModalLabel').textContent = 'Tambah Divisi Baru';
+            form.reset();
+            document.getElementById('divisi-id').value = '';
+            document.getElementById('divisi-action').value = 'add';
+        }
+    });
+
+    loadDivisi();
+}
+
+function initJabatanPage() {
+    const tableBody = document.getElementById('jabatan-table-body');
+    const modalEl = document.getElementById('jabatanModal');
+    const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+    const form = document.getElementById('jabatan-form');
+    const saveBtn = document.getElementById('save-jabatan-btn');
+    const divisionSelect = document.getElementById('division_id');
+
+    if (!tableBody) return;
+
+    async function loadDivisionsForDropdown() {
+        try {
+            const response = await fetch(`${basePath}/api/divisi`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                divisionSelect.innerHTML = '<option value="">-- Tidak ada divisi --</option>';
+                result.data.forEach(d => {
+                    divisionSelect.add(new Option(d.nama_divisi, d.id));
+                });
+            }
+        } catch (error) {
+            console.error('Gagal memuat divisi:', error);
+        }
+    }
+
+    async function loadJabatan() {
+        tableBody.innerHTML = `<tr><td colspan="4" class="text-center p-5"><div class="spinner-border"></div></td></tr>`;
+        
+        try {
+            const response = await fetch(`${basePath}/api/jabatan`);
+            const result = await response.json();
+
+            if (result.status !== 'success') throw new Error(result.message);
+
+            tableBody.innerHTML = '';
+            if (result.data.length > 0) {
+                result.data.forEach(p => {
+                    const row = `
+                        <tr>
+                            <td>${p.nama_jabatan}</td>
+                            <td>${p.nama_divisi || '<span class="text-muted">-</span>'}</td>
+                            <td>${p.deskripsi || '-'}</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-info edit-btn" data-id="${p.id}" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+                                <button class="btn btn-sm btn-danger delete-btn" data-id="${p.id}" data-nama="${p.nama_jabatan}" title="Hapus"><i class="bi bi-trash-fill"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="4" class="text-center">Belum ada jabatan yang ditambahkan.</td></tr>';
+            }
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Gagal memuat data: ${error.message}</td></tr>`;
+        }
+    }
+
+    saveBtn.addEventListener('click', async () => {
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            showToast('Harap isi semua field yang wajib.', 'error');
+            return;
+        }
+        form.classList.remove('was-validated');
+
+        const formData = new FormData(form);
+        const originalBtnHtml = saveBtn.innerHTML;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Menyimpan...`;
+
+        try {
+            const response = await fetch(`${basePath}/api/jabatan`, { method: 'POST', body: formData });
+            const result = await response.json();
+            showToast(result.message, result.status === 'success' ? 'success' : 'error');
+
+            if (result.status === 'success') {
+                modal.hide();
+                loadJabatan();
+            }
+        } catch (error) {
+            showToast('Terjadi kesalahan jaringan.', 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalBtnHtml;
+        }
+    });
+
+    tableBody.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.edit-btn');
+        if (editBtn) {
+            const id = editBtn.dataset.id;
+            const response = await fetch(`${basePath}/api/jabatan?action=get_single&id=${id}`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                const p = result.data;
+                document.getElementById('jabatanModalLabel').textContent = 'Edit Jabatan';
+                form.reset();
+                document.getElementById('jabatan-id').value = p.id;
+                document.getElementById('jabatan-action').value = 'update';
+                document.getElementById('nama_jabatan').value = p.nama_jabatan;
+                document.getElementById('division_id').value = p.division_id || '';
+                document.getElementById('deskripsi').value = p.deskripsi;
+                modal.show();
+            }
+        }
+
+        const deleteBtn = e.target.closest('.delete-btn');
+        if (deleteBtn) {
+            const { id, nama } = deleteBtn.dataset;
+            if (confirm(`Yakin ingin menghapus jabatan "${nama}"?`)) {
+                const formData = new FormData(); // Tidak perlu validasi form di sini
+                formData.append('action', 'delete');
+                formData.append('id', id);
+                const response = await fetch(`${basePath}/api/jabatan`, { method: 'POST', body: formData });
+                const result = await response.json();
+                showToast(result.message, result.status === 'success' ? 'success' : 'error');
+                if (result.status === 'success') loadJabatan();
+            }
+        }
+    });
+
+    modalEl.addEventListener('show.bs.modal', (e) => {
+        const button = e.relatedTarget;
+        if (button && button.dataset.action === 'add') {
+            document.getElementById('jabatanModalLabel').textContent = 'Tambah Jabatan Baru';
+            form.reset();
+            document.getElementById('jabatan-id').value = '';
+            document.getElementById('jabatan-action').value = 'add';
+        }
+    });
+
+    loadDivisionsForDropdown();
+    loadJabatan();
+}
+
 function initKaryawanPage() {
     const tableBody = document.getElementById('karyawan-table-body');
     const modalEl = document.getElementById('karyawanModal');
     const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
     const form = document.getElementById('karyawan-form');
     const saveBtn = document.getElementById('save-karyawan-btn');
-    const searchInput = document.getElementById('search-karyawan');
+    const searchInput = document.getElementById('search-karyawan'); // Pastikan elemen ini ada
     const paginationContainer = document.getElementById('karyawan-pagination');
+    const divisionSelect = document.getElementById('division_id');
+    const positionSelect = document.getElementById('position_id');
 
     if (!tableBody) return;
 
     const currencyFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+    let allPositions = [];
+
+    async function loadHrOptions() {
+        try {
+            const response = await fetch(`${basePath}/api/karyawan?action=get_hr_options`);
+            const result = await response.json();
+            if (result.status !== 'success') throw new Error(result.message);
+
+            const { divisions, positions } = result.data;
+            allPositions = positions;
+
+            divisionSelect.innerHTML = '<option value="">-- Pilih Divisi --</option>';
+            divisions.forEach(d => {
+                divisionSelect.add(new Option(d.nama_divisi, d.id));
+            });
+
+            // Initially load all positions
+            updatePositionDropdown();
+
+        } catch (error) {
+            console.error('Gagal memuat opsi HR:', error);
+            showToast('Gagal memuat data Divisi & Jabatan.', 'error');
+        }
+    }
+
+    function updatePositionDropdown(selectedDivisionId = null) {
+        const currentPositionValue = positionSelect.value;
+        positionSelect.innerHTML = '<option value="">-- Pilih Jabatan --</option>';
+        
+        const filteredPositions = selectedDivisionId 
+            ? allPositions.filter(p => p.division_id == selectedDivisionId)
+            : allPositions;
+
+        filteredPositions.forEach(p => {
+            positionSelect.add(new Option(p.nama_jabatan, p.id));
+        });
+
+        // Restore previous selection if possible
+        if (filteredPositions.some(p => p.id == currentPositionValue)) {
+            positionSelect.value = currentPositionValue;
+        }
+    }
 
     async function loadKaryawan(page = 1) {
         const search = searchInput.value;
@@ -278,11 +583,12 @@ function initKaryawanPage() {
             if (result.data.length > 0) {
                 result.data.forEach(k => {
                     const statusBadge = k.status === 'Aktif' ? `<span class="badge bg-success">Aktif</span>` : `<span class="badge bg-danger">Tidak Aktif</span>`;
+                    const positionInfo = k.nama_jabatan ? `${k.nama_divisi || 'N/A'} / ${k.nama_jabatan}` : (k.nama_divisi || '-');
                     const row = `
                         <tr>
                             <td>${k.employee_id_number}</td>
                             <td>${k.nama_lengkap}</td>
-                            <td>${k.posisi || '-'}</td>
+                            <td>${positionInfo}</td>
                             <td>${new Date(k.tanggal_bergabung).toLocaleDateString('id-ID', {day:'2-digit', month:'long', year:'numeric'})}</td>
                             <td class="text-end">${currencyFormatter.format(k.gaji_pokok)}</td>
                             <td>${statusBadge}</td>
@@ -303,6 +609,9 @@ function initKaryawanPage() {
         }
     }
 
+    // Pastikan event listener hanya ditambahkan sekali
+    if (saveBtn.dataset.listenerAttached) return;
+    saveBtn.dataset.listenerAttached = 'true';
     saveBtn.addEventListener('click', async () => {
         if (!form.checkValidity()) {
             form.classList.add('was-validated');
@@ -347,7 +656,9 @@ function initKaryawanPage() {
                 document.getElementById('karyawan-action').value = 'update';
                 document.getElementById('employee_id_number').value = k.employee_id_number;
                 document.getElementById('nama_lengkap').value = k.nama_lengkap;
-                document.getElementById('posisi').value = k.posisi;
+                divisionSelect.value = k.division_id || '';
+                updatePositionDropdown(k.division_id); // Filter positions based on division
+                positionSelect.value = k.position_id || '';
                 document.getElementById('tanggal_bergabung').value = k.tanggal_bergabung;
                 document.getElementById('gaji_pokok').value = k.gaji_pokok;
                 document.getElementById('status').value = k.status;
@@ -378,6 +689,7 @@ function initKaryawanPage() {
             document.getElementById('karyawan-id').value = '';
             document.getElementById('karyawan-action').value = 'add';
             document.getElementById('tanggal_bergabung').valueAsDate = new Date();
+            updatePositionDropdown(); // Show all positions for new employee
         }
     });
 
@@ -387,7 +699,165 @@ function initKaryawanPage() {
         debounceTimer = setTimeout(() => loadKaryawan(1), 300);
     });
 
+    divisionSelect.addEventListener('change', () => {
+        updatePositionDropdown(divisionSelect.value);
+    });
+
     loadKaryawan();
+    loadHrOptions();
+}
+
+function initPenggajianPage() {
+    const bulanFilter = document.getElementById('payroll-bulan-filter');
+    const tahunFilter = document.getElementById('payroll-tahun-filter');
+    const filterBtn = document.getElementById('filter-payroll-btn');
+    const generateBtn = document.getElementById('generate-payroll-btn');
+    const processPaymentBtn = document.getElementById('process-payment-btn');
+    const tableBody = document.getElementById('payroll-table-body');
+    const checkAll = document.getElementById('check-all-payroll');
+    const paymentModalEl = document.getElementById('paymentModal');
+    const paymentModal = new bootstrap.Modal(paymentModalEl);
+    const confirmPaymentBtn = document.getElementById('confirm-payment-btn');
+
+    if (!tableBody) return;
+
+    const currencyFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+
+    function setupFilters() {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1;
+
+        for (let i = 0; i < 5; i++) {
+            tahunFilter.add(new Option(currentYear - i, currentYear - i));
+        }
+        const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        months.forEach((month, index) => {
+            bulanFilter.add(new Option(month, index + 1));
+        });
+
+        bulanFilter.value = currentMonth;
+        tahunFilter.value = currentYear;
+    }
+
+    async function loadPayroll() {
+        const bulan = bulanFilter.value;
+        const tahun = tahunFilter.value;
+        tableBody.innerHTML = `<tr><td colspan="9" class="text-center p-5"><div class="spinner-border"></div></td></tr>`;
+        document.getElementById('total-gaji-bersih').textContent = 'Memuat...';
+
+        try {
+            const response = await fetch(`${basePath}/api/penggajian?action=list&bulan=${bulan}&tahun=${tahun}`);
+            const result = await response.json();
+            if (result.status !== 'success') throw new Error(result.message);
+
+            tableBody.innerHTML = '';
+            let totalGaji = 0;
+            if (result.data.length > 0) {
+                result.data.forEach(p => {
+                    totalGaji += parseFloat(p.gaji_bersih);
+                    const isPaid = p.status_pembayaran === 'Sudah Dibayar';
+                    const statusBadge = isPaid ? `<span class="badge bg-success">Sudah Dibayar</span>` : `<span class="badge bg-warning text-dark">Belum Dibayar</span>`;
+                    const row = `
+                        <tr class="${isPaid ? 'table-light text-muted' : ''}">
+                            <td><input class="form-check-input payroll-check" type="checkbox" value="${p.id}" ${isPaid ? 'disabled' : ''}></td>
+                            <td>${p.employee_id_number}</td>
+                            <td>${p.nama_lengkap}</td>
+                            <td class="text-end">${currencyFormatter.format(p.gaji_pokok)}</td>
+                            <td class="text-end">${currencyFormatter.format(p.tunjangan)}</td>
+                            <td class="text-end">${currencyFormatter.format(p.potongan)}</td>
+                            <td class="text-end fw-bold">${currencyFormatter.format(p.gaji_bersih)}</td>
+                            <td>${statusBadge}</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-secondary view-detail-btn" data-id="${p.id}"><i class="bi bi-eye-fill"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="9" class="text-center">Tidak ada data gaji untuk periode ini. Klik "Generate Gaji" untuk membuat.</td></tr>';
+            }
+            document.getElementById('total-gaji-bersih').textContent = currencyFormatter.format(totalGaji);
+            updateProcessButtonState();
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Gagal memuat data: ${error.message}</td></tr>`;
+        }
+    }
+
+    function updateProcessButtonState() {
+        const selectedCount = tableBody.querySelectorAll('.payroll-check:checked').length;
+        processPaymentBtn.disabled = selectedCount === 0;
+    }
+
+    generateBtn.addEventListener('click', async () => {
+        if (!confirm(`Anda yakin ingin membuat data gaji untuk periode ${bulanFilter.options[bulanFilter.selectedIndex].text} ${tahunFilter.value}?`)) return;
+
+        const formData = new FormData();
+        formData.append('action', 'generate');
+        formData.append('bulan', bulanFilter.value);
+        formData.append('tahun', tahunFilter.value);
+
+        const response = await fetch(`${basePath}/api/penggajian`, { method: 'POST', body: formData });
+        const result = await response.json();
+        showToast(result.message, result.status === 'success' ? 'success' : 'error');
+        if (result.status === 'success') loadPayroll();
+    });
+
+    processPaymentBtn.addEventListener('click', async () => {
+        const selectedCount = tableBody.querySelectorAll('.payroll-check:checked').length;
+        document.getElementById('selected-count').textContent = selectedCount;
+        document.getElementById('tanggal_pembayaran').valueAsDate = new Date();
+        
+        // Load cash accounts
+        const kasSelect = document.getElementById('kas_account_id');
+        kasSelect.innerHTML = '<option>Memuat...</option>';
+        const res = await fetch(`${basePath}/api/settings?action=get_cash_accounts`);
+        const result = await res.json();
+        kasSelect.innerHTML = '<option value="">-- Pilih Akun --</option>';
+        if (result.status === 'success') {
+            result.data.forEach(acc => kasSelect.add(new Option(acc.nama_akun, acc.id)));
+        }
+        paymentModal.show();
+    });
+
+    confirmPaymentBtn.addEventListener('click', async () => {
+        const form = document.getElementById('payment-form');
+        if (!form.checkValidity()) {
+            showToast('Harap isi semua field.', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('action', 'process_payment');
+        formData.append('tanggal_pembayaran', document.getElementById('tanggal_pembayaran').value);
+        formData.append('kas_account_id', document.getElementById('kas_account_id').value);
+        tableBody.querySelectorAll('.payroll-check:checked').forEach(chk => {
+            formData.append('payroll_ids[]', chk.value);
+        });
+
+        const response = await fetch(`${basePath}/api/penggajian`, { method: 'POST', body: formData });
+        const result = await response.json();
+        showToast(result.message, result.status === 'success' ? 'success' : 'error');
+        if (result.status === 'success') {
+            paymentModal.hide();
+            loadPayroll();
+        }
+    });
+
+    checkAll.addEventListener('change', () => {
+        tableBody.querySelectorAll('.payroll-check:not(:disabled)').forEach(chk => chk.checked = checkAll.checked);
+        updateProcessButtonState();
+    });
+
+    tableBody.addEventListener('change', (e) => {
+        if (e.target.classList.contains('payroll-check')) updateProcessButtonState();
+    });
+
+    filterBtn.addEventListener('click', loadPayroll);
+
+    setupFilters();
+    loadPayroll();
 }
 
 function initDashboardPage() {
@@ -5610,6 +6080,21 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // --- Dropdown Submenu Click Handler (for mobile/touch) ---
+    document.querySelectorAll('.dropdown-submenu .dropdown-toggle').forEach(function(element) {
+        element.addEventListener('click', function(e) {
+            // Cek jika ini adalah perangkat sentuh (tidak ada hover)
+            if ('ontouchstart' in document.documentElement) {
+                const submenu = this.nextElementSibling;
+                if (submenu && submenu.classList.contains('dropdown-menu')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    submenu.classList.toggle('show');
+                }
+            }
+        });
+    });
+
     // Handle browser back/forward buttons
     window.addEventListener('popstate', e => {
         if (e.state && e.state.path) {
@@ -5623,6 +6108,15 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // --- Global Theme Color Picker Logic ---
+function hexToRgb(hex) {
+    // Expand shorthand form (e.g. "03F") to full form (e.g. "0033FF")
+    const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+    hex = hex.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : null;
+}
+
 function applyThemeColor(color) {
     if (!color) return;
     // Update CSS variables for the entire document
@@ -5630,6 +6124,12 @@ function applyThemeColor(color) {
     // Also update the Bootstrap variable for primary button background
     document.documentElement.style.setProperty('--bs-btn-bg', color);
     document.documentElement.style.setProperty('--bs-btn-border-color', color);
+
+    // Convert hex to RGB and set the variable for use in rgba()
+    const rgbColor = hexToRgb(color);
+    if (rgbColor) {
+        document.documentElement.style.setProperty('--bs-primary-rgb', rgbColor);
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function() {

@@ -2,7 +2,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 -- Hapus tabel lama jika ada
 DROP TABLE IF EXISTS `transaksi`, `anggaran`, `users`, `settings`, `accounts`, `activity_log`,`jurnal_entries`,`jurnal_details`,`general_ledger`, `suppliers`, `consignment_items`,`recurring_templates`, `reconciliations`, `fixed_assets`, `customers`, `invoices`, `invoice_items`, `payments_received`, `employees`, `payrolls`;
-
+DROP TABLE IF EXISTS `divisions`, `positions`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Tabel untuk pengguna aplikasi
@@ -38,6 +38,42 @@ CREATE TABLE `accounts` (
   KEY `parent_id` (`parent_id`),
   FOREIGN KEY (`parent_id`) REFERENCES `accounts` (`id`) ON DELETE RESTRICT,
   FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabel untuk Divisi
+CREATE TABLE `divisions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `nama_divisi` varchar(100) NOT NULL,
+  `deskripsi` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_nama_divisi` (`user_id`, `nama_divisi`),
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabel untuk Jabatan
+CREATE TABLE `positions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `division_id` int(11) DEFAULT NULL,
+  `nama_jabatan` varchar(100) NOT NULL,
+  `deskripsi` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_nama_jabatan` (`user_id`, `nama_jabatan`),
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`division_id`) REFERENCES `divisions` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -405,7 +441,8 @@ CREATE TABLE `employees` (
   `user_id` int(11) NOT NULL,
   `employee_id_number` varchar(50) NOT NULL COMMENT 'Nomor Induk Karyawan',
   `nama_lengkap` varchar(100) NOT NULL,
-  `posisi` varchar(100) DEFAULT NULL,
+  `division_id` int(11) DEFAULT NULL,
+  `position_id` int(11) DEFAULT NULL,
   `tanggal_bergabung` date NOT NULL,
   `status` enum('Aktif','Tidak Aktif') NOT NULL DEFAULT 'Aktif',
   `gaji_pokok` decimal(15,2) NOT NULL DEFAULT 0.00,
@@ -415,7 +452,11 @@ CREATE TABLE `employees` (
   `updated_by` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `user_employee_id` (`user_id`, `employee_id_number`),
+  KEY `division_id` (`division_id`),
+  KEY `position_id` (`position_id`),
   FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`division_id`) REFERENCES `divisions` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`position_id`) REFERENCES `positions` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -12,12 +12,28 @@ $conn = Database::getInstance()->getConnection();
 $user_id = $_SESSION['user_id'];
 
 function handle_error($message) {
+    http_response_code(400); // Bad Request
     echo json_encode(['status' => 'error', 'message' => $message]);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $action = $_GET['action'] ?? 'list';
+
+    if ($action === 'get_hr_options') {
+        $stmt_div = $conn->prepare("SELECT id, nama_divisi FROM divisions WHERE user_id = ? ORDER BY nama_divisi");
+        $stmt_div->bind_param("i", $user_id);
+        $stmt_div->execute();
+        $divisions = $stmt_div->get_result()->fetch_all(MYSQLI_ASSOC);
+
+        $stmt_pos = $conn->prepare("SELECT id, nama_jabatan, division_id FROM positions WHERE user_id = ? ORDER BY nama_jabatan");
+        $stmt_pos->bind_param("i", $user_id);
+        $stmt_pos->execute();
+        $positions = $stmt_pos->get_result()->fetch_all(MYSQLI_ASSOC);
+
+        echo json_encode(['status' => 'success', 'data' => ['divisions' => $divisions, 'positions' => $positions]]);
+        exit;
+    }
 
     if ($action === 'list') {
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
@@ -45,7 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $total_pages = ceil($total_records / $limit);
 
         // Fetch records for the current page
-        $stmt = $conn->prepare("SELECT * FROM employees $where_clause ORDER BY nama_lengkap ASC LIMIT ? OFFSET ?");
+        $stmt = $conn->prepare("
+            SELECT e.*, d.nama_divisi, p.nama_jabatan 
+            FROM employees e
+            LEFT JOIN divisions d ON e.division_id = d.id
+            LEFT JOIN positions p ON e.position_id = p.id
+            $where_clause ORDER BY e.nama_lengkap ASC LIMIT ? OFFSET ?
+        ");
         $params[] = $limit;
         $params[] = $offset;
         $types .= "ii";
@@ -82,13 +104,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     switch ($action) {
         case 'add':
-            $stmt = $conn->prepare("INSERT INTO employees (user_id, employee_id_number, nama_lengkap, posisi, tanggal_bergabung, gaji_pokok, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt = $conn->prepare("INSERT INTO employees (user_id, employee_id_number, nama_lengkap, division_id, position_id, tanggal_bergabung, gaji_pokok, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->bind_param(
-                "issssdsi",
+                "issiisdsi",
                 $user_id,
                 $_POST['employee_id_number'],
                 $_POST['nama_lengkap'],
-                $_POST['posisi'],
+                $_POST['division_id'] ?: null,
+                $_POST['position_id'] ?: null,
                 $_POST['tanggal_bergabung'],
                 $_POST['gaji_pokok'],
                 $_POST['status'],
@@ -108,12 +131,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'update':
             $id = (int)$_POST['id'];
-            $stmt = $conn->prepare("UPDATE employees SET employee_id_number = ?, nama_lengkap = ?, posisi = ?, tanggal_bergabung = ?, gaji_pokok = ?, status = ?, updated_by = ? WHERE id = ? AND user_id = ?");
+            $stmt = $conn->prepare("UPDATE employees SET employee_id_number = ?, nama_lengkap = ?, division_id = ?, position_id = ?, tanggal_bergabung = ?, gaji_pokok = ?, status = ?, updated_by = ? WHERE id = ? AND user_id = ?");
             $stmt->bind_param(
-                "ssssdsiii",
+                "ssiisdsiii",
                 $_POST['employee_id_number'],
                 $_POST['nama_lengkap'],
-                $_POST['posisi'],
+                $_POST['division_id'] ?: null,
+                $_POST['position_id'] ?: null,
                 $_POST['tanggal_bergabung'],
                 $_POST['gaji_pokok'],
                 $_POST['status'],
