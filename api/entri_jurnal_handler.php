@@ -52,6 +52,7 @@ try {
         $search = $_GET['search'] ?? '';
         $start_date = $_GET['start_date'] ?? '';
         $end_date = $_GET['end_date'] ?? '';
+        $branch_id_filter = (int)($_GET['branch_id'] ?? 0);
 
         $where_clauses = ['gl.user_id = ?'];
         $params = ['i', $user_id];
@@ -59,6 +60,13 @@ try {
         if (!empty($search)) { $where_clauses[] = 'gl.keterangan LIKE ?'; $params[0] .= 's'; $params[] = '%' . $search . '%'; }
         if (!empty($start_date)) { $where_clauses[] = 'gl.tanggal >= ?'; $params[0] .= 's'; $params[] = $start_date; }
         if (!empty($end_date)) { $where_clauses[] = 'gl.tanggal <= ?'; $params[0] .= 's'; $params[] = $end_date; }
+        
+        // Filter berdasarkan cabang dari tabel sumber (transaksi atau jurnal_entries)
+        if ($branch_id_filter > 0) {
+            $where_clauses[] = 'COALESCE(t.branch_id, je.branch_id) = ?';
+            $params[0] .= 'i';
+            $params[] = $branch_id_filter;
+        }
 
         $where_sql = 'WHERE ' . implode(' AND ', $where_clauses);
 

@@ -24,6 +24,7 @@ require_once PROJECT_ROOT . '/includes/ReportBuilders/KonsinyasiReportBuilder.ph
 require_once PROJECT_ROOT . '/includes/ReportBuilders/TrialBalanceReportBuilder.php'; // Tambahkan ini
 require_once PROJECT_ROOT . '/includes/ReportBuilders/KonsinyasiSisaUtangReportBuilder.php';
 require_once PROJECT_ROOT . '/includes/ReportBuilders/AsetTetapReportBuilder.php';
+require_once PROJECT_ROOT . '/includes/ReportBuilders/SlipGajiReportBuilder.php';
 
 $conn = Database::getInstance()->getConnection();
 
@@ -65,6 +66,7 @@ $builder_map = [
     'trial-balance' => TrialBalanceReportBuilder::class, // Tambahkan ini
     'konsinyasi-sisa-utang' => KonsinyasiSisaUtangReportBuilder::class,
     'aset-tetap' => AsetTetapReportBuilder::class,
+    'slip-gaji' => SlipGajiReportBuilder::class,
 ];
 
 try {

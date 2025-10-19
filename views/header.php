@@ -42,201 +42,203 @@ $log_cleanup_days = (int)($app_settings['log_cleanup_interval_days'] ?? 180);
             document.body.classList.add('dark-mode');
         }
 
+        // On small screens, the sidebar should always start collapsed.
+        // On large screens, respect the user's last choice from localStorage.
         const isSmallScreen = window.innerWidth <= 992;
         const storedState = localStorage.getItem('sidebar-collapsed');
-        if (storedState === 'true' || (storedState === null && isSmallScreen)) {
+
+        if (isSmallScreen || storedState === 'true' || storedState === null) {
             document.body.classList.add('sidebar-collapsed');
         }
     })();
 </script>
-<div class="sidebar">
-    <a class="navbar-brand d-flex align-items-center" href="<?= base_url('/dashboard') ?>">
-        <?php
-        $logo_path = $app_settings['app_logo'] ?? null;
-        $logo_url = $logo_path ? base_url($logo_path) : base_url('assets/img/logo.png');
-        ?>
-        <img src="<?= $logo_url ?>" alt="Logo" height="30" class="me-2 rounded">
-        <span><?= $app_name ?></span>
-    </a>
-    <ul class="sidebar-nav">
-        <!-- Menu Non-collapsible -->
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/dashboard') ?>"><i class="bi bi-speedometer2"></i> Dashboard</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/buku-panduan') ?>"><i class="bi bi-question-circle-fill"></i> Buku Panduan</a>
-        </li>
+<div class="sidebar-container">
+    <!-- Main Sidebar (Icons Only) -->
+    <div class="sidebar-main">
+        <a class="navbar-brand" href="<?= base_url('/dashboard') ?>" title="<?= $app_name ?>">
+            <?php
+            $logo_path = $app_settings['app_logo'] ?? null;
+            $logo_url = $logo_path ? base_url($logo_path) : base_url('assets/img/logo.png');
+            ?>
+            <img src="<?= $logo_url ?>" alt="Logo" height="30" class="rounded">
+        </a>
+        <ul class="sidebar-nav-main">
+            <li class="nav-item">
+                <a class="nav-link" href="<?= base_url('/dashboard') ?>" data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard"><i class="bi bi-speedometer2"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link main-menu-toggle" href="#" data-menu-target="menu-keuangan" data-bs-toggle="tooltip" data-bs-placement="right" title="Keuangan"><i class="bi bi-wallet2"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link main-menu-toggle" href="#" data-menu-target="menu-akuntansi" data-bs-toggle="tooltip" data-bs-placement="right" title="Akuntansi"><i class="bi bi-journal-album"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link main-menu-toggle" href="#" data-menu-target="menu-hris" data-bs-toggle="tooltip" data-bs-placement="right" title="HRIS"><i class="bi bi-people"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link main-menu-toggle" href="#" data-menu-target="menu-payroll" data-bs-toggle="tooltip" data-bs-placement="right" title="Payroll"><i class="bi bi-cash-coin"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link main-menu-toggle" href="#" data-menu-target="menu-laporan" data-bs-toggle="tooltip" data-bs-placement="right" title="Laporan"><i class="bi bi-graph-up"></i></a>
+            </li>
+            <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+            <li class="nav-item">
+                <a class="nav-link main-menu-toggle" href="#" data-menu-target="menu-admin" data-bs-toggle="tooltip" data-bs-placement="right" title="Administrasi"><i class="bi bi-shield-lock"></i></a>
+            </li>
+            <?php endif; ?>
+        </ul>
+        <ul class="sidebar-nav-main nav-bottom">
+            <li class="nav-item">
+                <a class="nav-link" href="<?= base_url('/buku-panduan') ?>" data-bs-toggle="tooltip" data-bs-placement="right" title="Buku Panduan"><i class="bi bi-question-circle-fill"></i></a>
+            </li>
+        </ul>
+    </div>
 
-        <!-- Kas & Bank -->
-        <li class="sidebar-header">Kas & Bank</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/transaksi') ?>"><i class="bi bi-arrow-down-up"></i> Transaksi</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/rekonsiliasi-bank') ?>"><i class="bi bi-bank2"></i> Rekonsiliasi Bank</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/aset-tetap') ?>">
-                <i class="bi bi-building"></i> Aset Tetap
-            </a>
-        </li>
-
-        <!-- Akuntansi -->
-        <li class="sidebar-header">Akuntansi</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/entri-jurnal') ?>"><i class="bi bi-journal-plus"></i> Entri Jurnal</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/daftar-jurnal') ?>"><i class="bi bi-list-ol"></i> Daftar Jurnal</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/buku-besar') ?>"><i class="bi bi-book"></i> Buku Besar</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/coa') ?>"><i class="bi bi-journal-bookmark-fill"></i> Bagan Akun (COA)</a>
-        </li>
-
-        <!-- HRIS & Payroll -->
-        <li class="sidebar-header">HRIS</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/divisi') ?>"><i class="bi bi-diagram-3-fill"></i> Divisi</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/jabatan') ?>"><i class="bi bi-person-badge-fill"></i> Jabatan</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/karyawan') ?>"><i class="bi bi-people-fill"></i> Manajemen Karyawan</a>
-        </li>
-        <li class="sidebar-header">Absensi</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/golongan-absensi') ?>"><i class="bi bi-calendar-check-fill"></i> Golongan Absensi</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/status-absensi') ?>"><i class="bi bi-check-square-fill"></i> Status Absensi</a>
-        </li>
-        <li class="sidebar-header">Payroll</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/periode-gaji') ?>"><i class="bi bi-calendar-range-fill"></i> Periode Gaji</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/golongan-gaji') ?>"><i class="bi bi-tags-fill"></i> Golongan Gaji</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/komponen-gaji') ?>"><i class="bi bi-puzzle-fill"></i> Komponen Gaji</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/konfigurasi-gaji') ?>"><i class="bi bi-gear-wide-connected"></i> Konfigurasi Gaji</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/penggajian') ?>"><i class="bi bi-cash-stack"></i> Penggajian</a>
-        </li>
-
-        <!-- Laporan & Analisis -->
-        <li class="sidebar-header">Laporan & Analisis</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/laporan') ?>"><i class="bi bi-bar-chart-line-fill"></i> Laporan Keuangan</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/neraca-saldo') ?>">
-                <i class="bi bi-funnel"></i> Neraca Saldo
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/laporan-laba-ditahan') ?>"><i class="bi bi-graph-up"></i> Perubahan Laba</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/laporan-harian') ?>"><i class="bi bi-calendar-day"></i> Laporan Harian</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/laporan-pertumbuhan-laba') ?>"><i class="bi bi-graph-up-arrow"></i> Pertumbuhan Laba</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/analisis-rasio') ?>"><i class="bi bi-pie-chart-fill"></i> Analisis Rasio</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/anggaran') ?>"><i class="bi bi-bullseye"></i> Anggaran</a>
-        </li>
-
-        <!-- Pengaturan & Master -->
-        <li class="sidebar-header">Pengaturan & Master</li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/transaksi-berulang') ?>"><i class="bi bi-arrow-repeat"></i> Transaksi Berulang</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/saldo-awal-neraca') ?>"><i class="bi bi-journal-check"></i> Saldo Awal Neraca</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/saldo-awal-lr') ?>"><i class="bi bi-graph-up-arrow"></i> Saldo Awal L/R</a>
-        </li>
-
-        <!-- Menu Khusus Admin -->
-        <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-        <li class="sidebar-header">Administrasi</li>        
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/users') ?>"><i class="bi bi-people-fill"></i> Users</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/activity-log') ?>"><i class="bi bi-list-check"></i> Log Aktivitas</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/tutup-buku') ?>"><i class="bi bi-archive-fill"></i> Tutup Buku</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" href="<?= base_url('/settings') ?>"><i class="bi bi-gear-fill"></i> Pengaturan</a>
-        </li>
-        <?php endif; ?>
-    </ul>
+    <!-- Secondary Sidebar (Submenus) -->
+    <div class="sidebar-secondary">
+        <div class="sidebar-secondary-header">
+            <h5 id="sidebar-secondary-title">Menu</h5>
+        </div>
+        <div class="sidebar-secondary-content">
+            <!-- Keuangan Pane -->
+            <div id="menu-keuangan" class="sidebar-secondary-pane">
+                <ul class="sidebar-nav">
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/transaksi') ?>"><i class="bi bi-arrow-down-up"></i> Transaksi</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/rekonsiliasi-bank') ?>"><i class="bi bi-bank2"></i> Rekonsiliasi Bank</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/aset-tetap') ?>"><i class="bi bi-building"></i> Aset Tetap</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/konsinyasi') ?>"><i class="bi bi-box-seam"></i> Konsinyasi</a></li>
+                </ul>
+            </div>
+            <!-- Akuntansi Pane -->
+            <div id="menu-akuntansi" class="sidebar-secondary-pane">
+                <ul class="sidebar-nav">
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/entri-jurnal') ?>"><i class="bi bi-journal-plus"></i> Entri Jurnal</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/daftar-jurnal') ?>"><i class="bi bi-list-ol"></i> Daftar Jurnal</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/buku-besar') ?>"><i class="bi bi-book"></i> Buku Besar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/coa') ?>"><i class="bi bi-journal-bookmark-fill"></i> Bagan Akun (COA)</a></li>
+                </ul>
+            </div>
+            <!-- HRIS Pane -->
+            <div id="menu-hris" class="sidebar-secondary-pane">
+                <ul class="sidebar-nav">
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/divisi') ?>"><i class="bi bi-diagram-3-fill"></i> Divisi</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/jabatan') ?>"><i class="bi bi-person-badge-fill"></i> Jabatan</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/karyawan') ?>"><i class="bi bi-people-fill"></i> Karyawan</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/absensi') ?>"><i class="bi bi-calendar-check"></i> Absensi</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/status-absensi') ?>"><i class="bi bi-check-square-fill"></i> Status Absensi</a></li>
+                </ul>
+            </div>
+            <!-- Payroll Pane -->
+            <div id="menu-payroll" class="sidebar-secondary-pane">
+                <ul class="sidebar-nav">
+                    <li class="sidebar-header">Pengaturan</li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/periode-gaji') ?>"><i class="bi bi-calendar-range-fill"></i> Periode Gaji</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/golongan-gaji') ?>"><i class="bi bi-tags-fill"></i> Golongan Gaji</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/komponen-gaji') ?>"><i class="bi bi-puzzle-fill"></i> Komponen Gaji</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/konfigurasi-gaji') ?>"><i class="bi bi-gear-wide-connected"></i> Konfigurasi Gaji</a></li>
+                    <li class="sidebar-header">Proses</li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/penggajian') ?>"><i class="bi bi-cash-stack"></i> Penggajian</a></li>
+                </ul>
+            </div>
+            <!-- Laporan Pane -->
+            <div id="menu-laporan" class="sidebar-secondary-pane">
+                <ul class="sidebar-nav">
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/laporan') ?>"><i class="bi bi-file-earmark-text-fill"></i> Laporan Keuangan</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/neraca-saldo') ?>"><i class="bi bi-funnel-fill"></i> Neraca Saldo</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/laporan-laba-ditahan') ?>"><i class="bi bi-graph-up"></i> Perubahan Laba</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/laporan-harian') ?>"><i class="bi bi-calendar-day-fill"></i> Laporan Harian</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/laporan-pertumbuhan-laba') ?>"><i class="bi bi-graph-up-arrow"></i> Pertumbuhan Laba</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/analisis-rasio') ?>"><i class="bi bi-pie-chart-fill"></i> Analisis Rasio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/anggaran') ?>"><i class="bi bi-bullseye"></i> Anggaran</a></li>
+                </ul>
+            </div>
+            <!-- Admin Pane -->
+            <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+            <div id="menu-admin" class="sidebar-secondary-pane">
+                <ul class="sidebar-nav">
+                    <li class="sidebar-header">Master Data</li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/cabang') ?>"><i class="bi bi-shop"></i> Cabang</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/saldo-awal-neraca') ?>"><i class="bi bi-journal-check"></i> Saldo Awal Neraca</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/saldo-awal-lr') ?>"><i class="bi bi-graph-up-arrow"></i> Saldo Awal L/R</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/transaksi-berulang') ?>"><i class="bi bi-arrow-repeat"></i> Transaksi Berulang</a></li>
+                    <li class="sidebar-header">Sistem</li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/users') ?>"><i class="bi bi-people-fill"></i> Pengguna</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/activity-log') ?>"><i class="bi bi-list-check"></i> Log Aktivitas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/tutup-buku') ?>"><i class="bi bi-archive-fill"></i> Tutup Buku</a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/settings') ?>"><i class="bi bi-gear-fill"></i> Pengaturan Aplikasi</a></li>
+                </ul>
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
 </div>
 <div class="sidebar-overlay"></div>
 
 <div class="content-wrapper">
     <nav class="top-navbar d-flex justify-content-between align-items-center">
         <!-- Left side: Sidebar Toggle -->
-        <div class="d-flex align-items-center">
+        <div>
             <button class="btn" id="sidebar-toggle-btn" title="Toggle sidebar">
                 <i class="bi bi-list fs-4"></i>
             </button>
         </div>
 
         <!-- Right side: Clock, Search, Notifications, Profile -->
-        <div class="d-flex align-items-center">
-            <div id="live-clock" class="text-muted small me-3 fw-bold d-none d-md-block">
-                <!-- Clock will be inserted here by JavaScript -->
-            </div>
-            <!-- Global Search Button -->
-            <button class="btn nav-link me-2" id="global-search-btn" data-bs-toggle="modal" data-bs-target="#globalSearchModal" title="Pencarian Global">
-                <i class="bi bi-search fs-5"></i>
-            </button>
-
+        <div class="d-flex align-items-center" style="gap: 0.1rem;">
+            
+        <!-- Branch Selector for Admin -->
+            <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
             <div class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle branch-selector" href="#" id="branchSelectorDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Pilih Cabang">
+                    <i class="bi bi-geo-alt-fill fs-5"></i>
+                </a> 
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="branchSelectorDropdown" id="branch-selector-list">
+                    <!-- Branch list will be populated by JS -->
+                </ul>
+            </div>
+            <?php endif; ?>
+            
+
+            <!-- Tombol Menu Utama -->
+            <div class="nav-item dropdown ms-1">
                 <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-grid-3x3-gap-fill fs-4"></i>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-macos" aria-labelledby="navbarDropdown">
+                    <!-- Grup Menu Keuangan & Akuntansi -->
                     <li class="dropdown-submenu">
-                        <a class="dropdown-item dropdown-toggle" href="#"><i class="bi bi-wallet2 me-2"></i>Keuangan</a>
+                        <a class="dropdown-item dropdown-toggle" href="#"><i class="bi bi-wallet2 me-2"></i>Keuangan & Akuntansi</a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="<?= base_url('/transaksi') ?>">Transaksi</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/entri-jurnal') ?>">Entri Jurnal</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/daftar-jurnal') ?>">Daftar Jurnal</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/buku-besar') ?>">Buku Besar</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/transaksi') ?>"><i class="bi bi-arrow-down-up me-2"></i>Transaksi</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/entri-jurnal') ?>"><i class="bi bi-journal-plus me-2"></i>Entri Jurnal</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/daftar-jurnal') ?>"><i class="bi bi-list-ol me-2"></i>Daftar Jurnal</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/buku-besar') ?>"><i class="bi bi-book me-2"></i>Buku Besar</a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/laporan') ?>">Laporan Keuangan</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/anggaran') ?>">Anggaran</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/analisis-rasio') ?>">Analisis Rasio</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/rekonsiliasi-bank') ?>"><i class="bi bi-bank2 me-2"></i>Rekonsiliasi Bank</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/aset-tetap') ?>"><i class="bi bi-building me-2"></i>Aset Tetap</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/laporan') ?>"><i class="bi bi-file-earmark-text-fill me-2"></i>Laporan Keuangan</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/anggaran') ?>"><i class="bi bi-bullseye me-2"></i>Anggaran</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/analisis-rasio') ?>"><i class="bi bi-pie-chart-fill me-2"></i>Analisis Rasio</a></li>
                         </ul>
                     </li>
+                    <!-- Grup Menu HRIS & Payroll -->
                     <li class="dropdown-submenu">
                         <a class="dropdown-item dropdown-toggle" href="#"><i class="bi bi-people-fill me-2"></i>HRIS & Payroll</a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="<?= base_url('/divisi') ?>">Divisi</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/jabatan') ?>">Jabatan</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/divisi') ?>"><i class="bi bi-diagram-3-fill me-2"></i>Divisi</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/jabatan') ?>"><i class="bi bi-person-badge-fill me-2"></i>Jabatan</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/karyawan') ?>"><i class="bi bi-people-fill me-2"></i>Karyawan</a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/karyawan') ?>">Manajemen Karyawan</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/golongan-gaji') ?>">Golongan Gaji</a></li>
-                            <li><a class="dropdown-item" href="<?= base_url('/penggajian') ?>">Proses Penggajian</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/periode-gaji') ?>"><i class="bi bi-calendar-range-fill me-2"></i>Periode Gaji</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/golongan-gaji') ?>"><i class="bi bi-tags-fill me-2"></i>Golongan Gaji</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/komponen-gaji') ?>"><i class="bi bi-puzzle-fill me-2"></i>Komponen Gaji</a></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/konfigurasi-gaji') ?>"><i class="bi bi-gear-wide-connected me-2"></i>Konfigurasi Gaji</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="<?= base_url('/penggajian') ?>"><i class="bi bi-cash-stack me-2"></i>Proses Penggajian</a></li>
                         </ul>
                     </li>
+                    <!-- Grup Menu Pengaturan Pengguna -->
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item d-flex align-items-center" href="#" id="theme-switcher"><i class="bi bi-moon-stars-fill me-2"></i><span id="theme-switcher-text">Mode Gelap</span></a></li>
                     <li><div class="dropdown-item d-flex align-items-center justify-content-between">

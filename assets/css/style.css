@@ -9,12 +9,14 @@
     --cf-input-bg-color: #ffffff;
     --cf-table-striped-bg: #f9f9f9;
     --cf-modal-bg: #ffffff;
-    --sidebar-width: 260px;
-    --sidebar-bg: var(--cf-card-bg-color); /* Light background */
+    --sidebar-main-width: 80px;
+    --sidebar-secondary-width: 240px; /* Reduced width */
+    --sidebar-bg: var(--cf-card-bg-color);
     --sidebar-link-color: var(--cf-text-muted-color); /* Dark text */
     --sidebar-link-hover-color: var(--cf-text-color); /* Darker text on hover */
     --sidebar-link-active-color: var(--cf-blue);
     --sidebar-link-active-bg: var(--cf-blue); /* Blue background for active link */
+    --sidebar-secondary-bg: rgba(242, 242, 247, 0.7); /* More transparent background for light mode */
 }
 
 body.dark-mode {
@@ -28,10 +30,11 @@ body.dark-mode {
     --cf-input-bg-color: #2a2a2a;
     --cf-table-striped-bg: rgba(255, 255, 255, 0.05);
     --cf-modal-bg: #2a2a2a;
-    --sidebar-bg: #1e1e1e;
+    --sidebar-bg: #2c2c2e;
     --sidebar-link-color: var(--cf-text-muted-color);
     --sidebar-link-hover-color: var(--cf-text-color);
-    --sidebar-link-active-bg: rgba(10, 132, 255, 0.3); /* Semi-transparent blue */
+    --sidebar-link-active-bg: rgba(10, 132, 255, 0.3);
+    --sidebar-secondary-bg: rgba(44, 44, 46, 0.7); /* More transparent background for dark mode */
 }
 
 body {
@@ -40,51 +43,154 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* --- Sidebar --- */
-.sidebar {
-    width: var(--sidebar-width);
+/* --- New Tabbed Sidebar --- */
+.sidebar-container {
+    width: calc(var(--sidebar-main-width) + var(--sidebar-secondary-width));
     position: fixed;
     top: 0;
     left: 0;
     height: 100vh;
     z-index: 1000;
-    background-color: var(--sidebar-bg);
-    transition: all 0.3s;
-    overflow-y: hidden; /* Sembunyikan scrollbar secara default */
-    border-right: 1px solid var(--cf-border-color);
+    display: flex;
+    transition: width 0.3s ease, left 0.3s ease;
 }
 
-.sidebar:hover {
-    overflow-y: auto; /* Tampilkan scrollbar saat di-hover */
+.sidebar-main {
+    width: var(--sidebar-main-width);
+    height: 100%;
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--cf-border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem 0;
+    z-index: 2;
 }
+
+.sidebar-main .navbar-brand {
+    margin-bottom: 1.5rem;
+}
+
+.sidebar-main .navbar-brand img {
+    margin-right: 0 !important;
+}
+
+.sidebar-nav-main {
+    list-style: none;
+    padding: 0;
+    width: 100%;
+    text-align: center;
+}
+
+.sidebar-nav-main .nav-item {
+    margin-bottom: 0.5rem;
+}
+
+.sidebar-nav-main .nav-link {
+    color: var(--sidebar-link-color);
+    padding: 0.75rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 70%;
+    margin: 0 auto;
+    border-radius: 10px;
+    transition: all 0.2s ease-in-out;
+}
+
+.sidebar-nav-main .nav-link .bi {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+}
+
+.sidebar-nav-main .nav-link:hover {
+    background-color: var(--cf-table-striped-bg);
+    color: var(--sidebar-link-hover-color);
+}
+
+.sidebar-nav-main .nav-link.active {
+    background-color: var(--cf-blue);
+    color: #fff;
+}
+
+.sidebar-main .nav-bottom {
+    margin-top: auto;
+}
+
+.sidebar-secondary {
+    width: var(--sidebar-secondary-width);
+    height: 100%;
+    background-color: var(--sidebar-secondary-bg);
+    /* Add frosted glass effect */
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-right: 1px solid var(--cf-border-color);
+    padding: 1rem 0.5rem; /* Reduced horizontal padding */
+    transition: margin-left 0.3s ease;
+    overflow-y: auto;
+    z-index: 1;
+}
+
+.sidebar-secondary-header {
+    padding: 0.5rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.sidebar-secondary-header h5 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.sidebar-secondary-pane {
+    display: none;
+}
+
+.sidebar-secondary-pane.active {
+    display: block;
+}
+
+/* --- Old Sidebar Styles (to be removed or repurposed) --- */
+.sidebar {
+    display: none; /* Hide old sidebar */
+}
+
+/*
+.sidebar:hover {
+    overflow-y: auto; 
+}
+*/
 
 /* Kustomisasi Tampilan Scrollbar (untuk browser Webkit seperti Chrome, Edge, Safari) */
-.sidebar::-webkit-scrollbar {
+.sidebar-secondary::-webkit-scrollbar {
     width: 8px; /* Lebar scrollbar */
 }
 
-.sidebar::-webkit-scrollbar-track {
+.sidebar-secondary::-webkit-scrollbar-track {
     background: transparent; /* Membuat track transparan */
 }
 
-.sidebar::-webkit-scrollbar-thumb {
+.sidebar-secondary::-webkit-scrollbar-thumb {
     background-color: var(--cf-border-color); /* Warna scrollbar */
     border-radius: 20px; /* Membuat scrollbar membulat */
-    border: 2px solid var(--sidebar-bg); /* Memberi jarak antara scrollbar dan konten */
+    border: 2px solid var(--cf-bg-color); /* Memberi jarak antara scrollbar dan konten */
 }
 
+/*
 .sidebar .navbar-brand {
     padding: 1rem 1.5rem;
     font-size: 1.2rem;
     font-weight: 500;
-    color: var(--cf-text-color); /* Changed from white to dark text for light mode */
+    color: var(--cf-text-color); 
     display: block;
     margin-bottom: 1rem;
 }
 
 body.dark-mode .sidebar .navbar-brand {
-    color: #fff; /* Restore white brand text for dark mode */
+    color: #fff; 
 }
+*/
 
 .sidebar-nav {
     padding-left: 0;
@@ -100,7 +206,7 @@ body.dark-mode .sidebar .navbar-brand {
     display: block;
     width: 100%;
     text-align: left;
-    padding: 0.65rem 1.5rem;
+    padding: 0.5rem 1.25rem;
     color: var(--sidebar-link-color);
     font-weight: 400;
     transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
@@ -108,16 +214,17 @@ body.dark-mode .sidebar .navbar-brand {
     overflow: hidden;
     text-overflow: ellipsis;
     border-radius: 6px;
-    margin: 0 0.75rem;
-    width: calc(100% - 1.5rem);
+    margin: 0 0.5rem; /* Reduced horizontal margin */
+    width: calc(100% - 1rem); /* Adjusted width to match new margin */
+    font-size: 0.9rem; /* Smaller font size for submenu items */
 }
 
-.sidebar-nav .nav-link:hover {
+.sidebar-secondary .sidebar-nav .nav-link:hover {
     color: var(--sidebar-link-hover-color);
     background-color: var(--cf-table-striped-bg); /* Use a subtle grey for hover on light bg */
 }
 
-.sidebar-nav .nav-link.active {
+.sidebar-secondary .sidebar-nav .nav-link.active {
     color: var(--sidebar-link-hover-color);
     background-color: var(--sidebar-link-active-bg);
     font-weight: 600; /* Make the active link's text semi-bold */
@@ -126,6 +233,11 @@ body.dark-mode .sidebar .navbar-brand {
 body:not(.dark-mode) .sidebar-nav .nav-link.active {
     color: var(--cf-blue);
     background-color: rgba(0, 122, 255, 0.1);
+}
+
+/* Aturan ini memastikan HANYA link di dalam submenu yang teksnya menjadi biru saat aktif */
+body:not(.dark-mode) .sidebar-nav-sub .nav-link.active {
+    color: var(--cf-blue);
 }
 
 .sidebar-nav .nav-link .bi {
@@ -143,20 +255,29 @@ body:not(.dark-mode) .sidebar-nav .nav-link.active {
     letter-spacing: .05rem;
 }
 
+/* --- Collapsible Menu Styles (No longer needed) --- */
+.sidebar-nav .nav-link.collapsible {
+    display: none;
+}
+
 /* --- Sidebar Collapsed State --- */
-body.sidebar-collapsed .sidebar {
-    left: calc(-1 * var(--sidebar-width));
+body.sidebar-collapsed .sidebar-container {
+    width: var(--sidebar-main-width);
+}
+
+body.sidebar-collapsed .sidebar-secondary {
+    margin-left: calc(-1 * var(--sidebar-secondary-width));
 }
 
 body.sidebar-collapsed .content-wrapper {
-    margin-left: 0;
-    width: 100%;
+    margin-left: var(--sidebar-main-width);
+    width: calc(100% - var(--sidebar-main-width));
 }
 
 /* --- Content Area --- */
 .content-wrapper {
-    margin-left: var(--sidebar-width);
-    width: calc(100% - var(--sidebar-width));
+    margin-left: calc(var(--sidebar-main-width) + var(--sidebar-secondary-width));
+    width: calc(100% - (var(--sidebar-main-width) + var(--sidebar-secondary-width)));
     transition: margin-left 0.3s, width 0.3s;
     display: flex;
     flex-direction: column;
@@ -364,6 +485,23 @@ body.dark-mode .text-muted {
     display: none;
 }
 
+/* Kustomisasi untuk tombol menu dropdown cabang agar tidak tumpang tindih */
+.top-navbar .branch-selector {
+    width: 40px; /* Sama dengan tombol menu lain */
+    height: 40px; /* Sama dengan tombol menu lain */
+    border-radius: 50%; /* Membuatnya bulat */
+    background-color: var(--cf-table-striped-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0; /* Hapus padding */
+    transition: background-color 0.2s ease-in-out;
+}
+
+.top-navbar .branch-selector:hover,
+.top-navbar .branch-selector.show {
+    background-color: var(--cf-border-color);
+}
 
 /* --- Sidebar Overlay untuk mobile --- */
 .sidebar-overlay {
@@ -374,7 +512,7 @@ body.dark-mode .text-muted {
     width: 100%;
     height: 100%;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 1030; /* Tepat di bawah sidebar */
+    z-index: 999; /* Di bawah sidebar utama, di atas konten */
     opacity: 0;
     transition: opacity 0.3s ease-in-out;
     cursor: pointer;
@@ -387,10 +525,15 @@ body.dark-mode .text-muted {
         margin-left: 0 !important;
         width: 100% !important;
     }
-    /* The sidebar overlays the content instead of pushing it */
-    .sidebar {
-        z-index: 1031; /* Higher than top-navbar */
+    /* The sidebar container overlays the content instead of pushing it */
+    .sidebar-container {
+        left: calc(-1 * (var(--sidebar-main-width) + var(--sidebar-secondary-width)));
+        z-index: 1031;
         box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15);
+    }
+
+    body:not(.sidebar-collapsed) .sidebar-container {
+        left: 0;
     }
 
     /* Saat sidebar terbuka di layar kecil, tampilkan overlay */
@@ -536,7 +679,7 @@ body.dark-mode .text-muted {
 
 @media print {
     /* 1. Sembunyikan semua elemen yang TIDAK ingin dicetak */
-    body.is-printing .sidebar,
+    body.is-printing .sidebar-container,
     body.is-printing .top-navbar,
     body.is-printing .main-content > .border-bottom,
     body.is-printing .nav-tabs,

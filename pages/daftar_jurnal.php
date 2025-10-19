@@ -26,8 +26,8 @@ if (!$is_spa_request) {
 <!-- Filter -->
 <div class="card mb-3">
     <div class="card-body">
-        <div class="row g-2">
-            <div class="col-md-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
                 <input type="text" id="search-jurnal" class="form-control" placeholder="Cari keterangan...">
             </div>
             <div class="col-md-3">
@@ -36,10 +36,14 @@ if (!$is_spa_request) {
             <div class="col-md-3">
                 <input type="date" id="filter-jurnal-akhir" class="form-control">
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
+                <select id="filter-jurnal-cabang" class="form-select">
+                    <!-- Opsi cabang dimuat JS -->
+                </select>
+            </div>
+            <div class="col-md-2 d-none">
                 <select id="filter-jurnal-limit" class="form-select">
-                    <option value="10">10</option>
-                    <option value="50">50</option>
+                    <option value="50" selected>50</option>
                     <option value="100">100</option>
                     <option value="-1">Semua</option>
                 </select>

@@ -21,19 +21,19 @@ if (!$is_spa_request) {
 <div class="card mb-3">
     <div class="card-body">
         <div class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label for="payroll-bulan-filter" class="form-label">Bulan</label>
-                <select id="payroll-bulan-filter" class="form-select">
-                    <!-- Opsi dimuat oleh JS -->
+            <div class="col-md-4">
+                <label for="payroll-period-filter" class="form-label">Pilih Periode Gaji</label>
+                <select id="payroll-period-filter" class="form-select">
+                    <!-- Opsi periode akan dimuat oleh JavaScript -->
                 </select>
             </div>
             <div class="col-md-3">
-                <label for="payroll-tahun-filter" class="form-label">Tahun</label>
-                <select id="payroll-tahun-filter" class="form-select">
-                    <!-- Opsi dimuat oleh JS -->
+                <label for="payroll-branch-filter" class="form-label">Cabang</label>
+                <select id="payroll-branch-filter" class="form-select">
+                    <!-- Opsi cabang akan dimuat oleh JavaScript -->
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <button class="btn btn-secondary w-100" id="filter-payroll-btn"><i class="bi bi-filter"></i> Tampilkan</button>
             </div>
         </div>
@@ -101,6 +101,29 @@ if (!$is_spa_request) {
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
         <button type="button" class="btn btn-primary" id="confirm-payment-btn">Konfirmasi & Proses</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detail Gaji -->
+<div class="modal fade" id="payrollDetailModal" tabindex="-1" aria-labelledby="payrollDetailModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="payrollDetailModalLabel">Rincian Gaji Karyawan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="payroll-detail-header" class="mb-3">
+            <!-- Header info will be loaded here -->
+        </div>
+        <div id="payroll-detail-body">
+            <!-- Component details will be loaded here -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>
   </div>

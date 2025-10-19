@@ -11,6 +11,7 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
 $conn = Database::getInstance()->getConnection();
 $user_id = 1; // Semua user mengakses data yang sama
 $logged_in_user_id = $_SESSION['user_id']; // Untuk logging
+$user_branch_id = $_SESSION['branch_id'] ?? null;
 
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -82,6 +83,7 @@ try {
         $bulan = $_GET['bulan'] ?? '';
         $tahun = $_GET['tahun'] ?? '';
         $akun_kas = $_GET['akun_kas'] ?? '';
+        $branch_id_filter = (int)($_GET['branch_id'] ?? 0);
 
         $where_clauses = ['t.user_id = ?'];
         $params = ['i', $user_id];
@@ -108,6 +110,16 @@ try {
             $params[0] .= 'ii';
             $params[] = $akun_kas;
             $params[] = $akun_kas;
+        }
+
+        if ($user_branch_id !== null) { // Jika user terikat pada cabang
+            $where_clauses[] = 't.branch_id = ?';
+            $params[0] .= 'i';
+            $params[] = $user_branch_id;
+        } elseif ($branch_id_filter > 0) { // Jika admin memfilter
+            $where_clauses[] = 't.branch_id = ?';
+            $params[0] .= 'i';
+            $params[] = $branch_id_filter;
         }
 
         $where_sql = 'WHERE ' . implode(' AND ', $where_clauses);
@@ -254,8 +266,8 @@ try {
                 
                 $conn->begin_transaction();
                 
-                $stmt = $conn->prepare("INSERT INTO transaksi (user_id, tanggal, jenis, jumlah, keterangan, nomor_referensi, account_id, kas_account_id, kas_tujuan_account_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"); // user_id is data owner, created_by is logged in user
-                $stmt->bind_param('issdssiiii', $user_id, $tanggal, $jenis, $jumlah, $keterangan, $nomor_referensi, $account_id, $kas_account_id, $kas_tujuan_account_id, $logged_in_user_id);
+                $stmt = $conn->prepare("INSERT INTO transaksi (user_id, tanggal, jenis, jumlah, keterangan, nomor_referensi, account_id, kas_account_id, kas_tujuan_account_id, created_by, branch_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"); // user_id is data owner, created_by is logged in user
+                $stmt->bind_param('issdssiiiii', $user_id, $tanggal, $jenis, $jumlah, $keterangan, $nomor_referensi, $account_id, $kas_account_id, $kas_tujuan_account_id, $logged_in_user_id, $transaksi_branch_id);
                 
                 if (!$stmt->execute()) {
                     $conn->rollback();

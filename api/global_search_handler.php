@@ -184,7 +184,7 @@ try {
     ];
 
     if ($_SESSION['role'] === 'admin') {
-        $all_menus[] = ['link' => '/users', 'icon' => 'bi-people-fill', 'title' => 'Manajemen Pengguna', 'subtitle' => 'Tambah atau edit pengguna', 'type' => 'Admin'];
+    $all_menus[] = ['link' => '/users', 'icon' => 'bi-people-fill', 'title' => 'Pengguna', 'subtitle' => 'Tambah atau edit pengguna', 'type' => 'Admin'];
         $all_menus[] = ['link' => '/settings', 'icon' => 'bi-gear-fill', 'title' => 'Pengaturan', 'subtitle' => 'Konfigurasi aplikasi', 'type' => 'Admin'];
         $all_menus[] = ['link' => '/tutup-buku', 'icon' => 'bi-archive-fill', 'title' => 'Tutup Buku', 'subtitle' => 'Proses akhir periode akuntansi', 'type' => 'Admin'];
         $all_menus[] = ['link' => '/activity-log', 'icon' => 'bi-list-check', 'title' => 'Log Aktivitas', 'subtitle' => 'Lihat semua aktivitas pengguna', 'type' => 'Admin'];

@@ -37,24 +37,39 @@ if (!$is_spa_request) {
                         classDef report fill:#e3f2fd,stroke:#1976d2,stroke-width:2px,color:#0d47a1
                         classDef final fill:#fce4ec,stroke:#c2185b,stroke-width:2px,color:#880e4f
 
+                        subgraph "Alur Kerja Akuntansi"
+                            A1("Setup Akun & Saldo Awal"):::setup --> B1("Transaksi Harian"):::daily
+                            B1 --> C1("Proses Bulanan"):::periodic
+                            C1 --> D1("Laporan & Analisis"):::report
+                            D1 --> E1("Tutup Buku Tahunan"):::final
+                        end
+
+                        subgraph "Alur Kerja HRIS & Payroll"
+                            H1("Setup HRIS"):::setup --> H2("Setup Payroll"):::setup
+                            H2 --> H3("Proses Gaji Bulanan"):::periodic
+                        end
+
+                        %% Define Clickable Links for Accounting
+                        click A1 "<?= base_url('/coa') ?>" "Buka Bagan Akun & Saldo Awal" _blank
+                        click B1 "<?= base_url('/transaksi') ?>" "Buka Transaksi" _blank
+                        click C1 "<?= base_url('/rekonsiliasi-bank') ?>" "Buka Rekonsiliasi Bank" _blank
+                        click D1 "<?= base_url('/laporan') ?>" "Buka Laporan" _blank
+                        click E1 "<?= base_url('/tutup-buku') ?>" "Buka Tutup Buku" _blank
+
+                        %% Define Clickable Links for HRIS
+                        click H1 "<?= base_url('/karyawan') ?>" "Buka Setup Karyawan, Divisi, Jabatan" _blank
+                        click H2 "<?= base_url('/konfigurasi-gaji') ?>" "Buka Konfigurasi Gaji" _blank
+                        click H3 "<?= base_url('/penggajian') ?>" "Buka Proses Penggajian" _blank
+
+                        %% Old Detailed Graph (Hidden for simplicity, kept for reference)
                         subgraph " "
-                            direction LR
+                            style " " display:none
+
                             subgraph "Tahap 1: Setup Awal"
                                 direction TB
-                                A1{"Konfigurasi Pengaturan"}:::setup
-                                A2["Siapkan Bagan Akun (COA)"]:::setup
-                                A3["Isi Saldo Awal"]:::setup
-                                A1 --> A2 --> A3
+                                A1_det{"Konfigurasi Pengaturan"}:::setup --> A2_det["Siapkan Bagan Akun (COA)"]:::setup --> A3_det["Isi Saldo Awal"]:::setup
                             end
-    
-                            subgraph "Tahap 2: Operasional Harian"
-                                direction TB
-                                B1("Catat Transaksi Kas"):::daily
-                                B2("Buat Jurnal Manual"):::daily
-                                B3("Kelola Konsinyasi"):::daily
-                                B4("Catat Aset Baru"):::daily
-                            end
-    
+
                             subgraph "Tahap 3: Proses Periodik (Bulanan)"
                                 direction TB
                                 C1("Posting Penyusutan"):::periodic
@@ -73,23 +88,6 @@ if (!$is_spa_request) {
                                 E1([Proses Tutup Buku]):::final
                             end
                         end
-
-                        A --> B --> C --> D --> E
-
-                        %% Define Clickable Links
-                        click A1 "<?= base_url('/settings') ?>" "Buka Pengaturan" _blank
-                        click A2 "<?= base_url('/coa') ?>" "Buka Bagan Akun" _blank
-                        click A3 "<?= base_url('/saldo-awal-neraca') ?>" "Buka Saldo Awal" _blank
-                        click B1 "<?= base_url('/transaksi') ?>" "Buka Transaksi" _blank
-                        click B2 "<?= base_url('/entri-jurnal') ?>" "Buka Entri Jurnal" _blank
-                        click B3 "<?= base_url('/konsinyasi') ?>" "Buka Konsinyasi" _blank
-                        click B4 "<?= base_url('/aset-tetap') ?>" "Buka Aset Tetap" _blank
-                        click C1 "<?= base_url('/aset-tetap') ?>" "Buka Aset Tetap" _blank
-                        click C2 "<?= base_url('/rekonsiliasi-bank') ?>" "Buka Rekonsiliasi" _blank
-                        click D1 "<?= base_url('/laporan') ?>" "Buka Laporan" _blank
-                        click D2 "<?= base_url('/buku-besar') ?>" "Buka Buku Besar" _blank
-                        click D3 "<?= base_url('/analisis-rasio') ?>" "Buka Analisis Rasio" _blank
-                        click E1 "<?= base_url('/tutup-buku') ?>" "Buka Tutup Buku" _blank
                     </pre>
                 </div>
             </div>

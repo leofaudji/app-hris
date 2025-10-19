@@ -1,8 +1,8 @@
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- Hapus tabel lama jika ada
-DROP TABLE IF EXISTS `transaksi`, `anggaran`, `users`, `settings`, `accounts`, `activity_log`,`jurnal_entries`,`jurnal_details`,`general_ledger`, `suppliers`, `consignment_items`,`recurring_templates`, `reconciliations`, `fixed_assets`, `customers`, `invoices`, `invoice_items`, `payments_received`, `employees`, `payrolls`;
-DROP TABLE IF EXISTS `divisions`, `positions`;
+DROP TABLE IF EXISTS `transaksi`, `anggaran`, `users`, `settings`, `accounts`, `activity_log`,`jurnal_entries`,`jurnal_details`,`general_ledger`, `suppliers`, `consignment_items`,`recurring_templates`, `reconciliations`, `fixed_assets`, `customers`, `invoices`, `invoice_items`, `payments_received`, `employees`, `payrolls`, `payroll_details`,`salary_grades`,`salary_components`,`salary_configurations`,`salary_configuration_details`,`payroll_periods`, `branches`, `employee_salary_overrides`;
+DROP TABLE IF EXISTS `divisions`, `positions`,`attendances`, `attendance_statuses`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Tabel untuk pengguna aplikasi
@@ -11,11 +11,29 @@ CREATE TABLE `users` (
   `username` varchar(50) NOT NULL,
   `password` varchar(255) NOT NULL,
   `nama_lengkap` varchar(100) DEFAULT NULL,
+  `branch_id` int(11) DEFAULT NULL COMMENT 'Jika NULL, bisa akses semua cabang (untuk superadmin)',
   `role` enum('admin','user') NOT NULL DEFAULT 'user',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `username` (`username`)
+  UNIQUE KEY `username` (`username`),
+  KEY `branch_id` (`branch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Tabel untuk Cabang
+CREATE TABLE `branches` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `nama_cabang` varchar(100) NOT NULL,
+  `alamat` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_nama_cabang` (`user_id`, `nama_cabang`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 
 -- Tabel Master Chart of Accounts (COA)
 CREATE TABLE `accounts` (
@@ -84,6 +102,7 @@ CREATE TABLE `transaksi` (
   `user_id` int(11) NOT NULL,
   `account_id` int(11) DEFAULT NULL COMMENT 'Akun yang didebit/dikredit (Pendapatan/Beban/Utang)',
   `tanggal` date NOT NULL,
+  `branch_id` int(11) DEFAULT NULL,
   `jenis` enum('pemasukan','pengeluaran','transfer') NOT NULL,
   `jumlah` decimal(15,2) NOT NULL,
   `keterangan` text DEFAULT NULL,  
@@ -100,6 +119,7 @@ CREATE TABLE `transaksi` (
   FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE RESTRICT,
   FOREIGN KEY (`kas_account_id`) REFERENCES `accounts` (`id`) ON DELETE RESTRICT,
+  FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`kas_tujuan_account_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -171,6 +191,7 @@ CREATE TABLE `jurnal_entries` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `tanggal` date NOT NULL,
+  `branch_id` int(11) DEFAULT NULL,
   `keterangan` varchar(255) NOT NULL,
   `created_by` int(11) DEFAULT NULL,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
@@ -178,7 +199,8 @@ CREATE TABLE `jurnal_entries` (
   `status` enum('aktif','dibatalkan') NOT NULL DEFAULT 'aktif',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Tabel untuk template transaksi/jurnal berulang
@@ -289,9 +311,67 @@ CREATE TABLE `activity_log` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE `salary_grades` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `nama_golongan` varchar(100) NOT NULL,
+  `deskripsi` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Data Awal
-INSERT INTO `users` (`id`, `username`, `password`, `nama_lengkap`, `role`) VALUES (1, 'admin', '{$default_password_hash}', 'Administrator', 'admin'), (2, 'user', '{$default_password_hash}', 'User Biasa', 'user');
+CREATE TABLE `salary_components` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `nama_komponen` varchar(100) NOT NULL,
+  `jenis` enum('Tunjangan','Potongan') NOT NULL,
+  `tipe_pembayaran` enum('Bulanan','Harian') NOT NULL DEFAULT 'Bulanan',
+  `is_taxable` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Apakah komponen ini kena PPh 21',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `salary_configurations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `salary_grade_id` int(11) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `salary_grade_id` (`salary_grade_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `salary_configuration_details` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `configuration_id` int(11) NOT NULL,
+  `component_id` int(11) NOT NULL,
+  `jumlah` decimal(15,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `configuration_id` (`configuration_id`),
+  KEY `component_id` (`component_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `salary_configurations`
+  ADD CONSTRAINT `salary_configurations_ibfk_1` FOREIGN KEY (`salary_grade_id`) REFERENCES `salary_grades` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `salary_configuration_details`
+  ADD CONSTRAINT `salary_configuration_details_ibfk_1` FOREIGN KEY (`configuration_id`) REFERENCES `salary_configurations` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `salary_configuration_details_ibfk_2` FOREIGN KEY (`component_id`) REFERENCES `salary_components` (`id`) ON DELETE CASCADE;
+
+
+-- Data Awal Pengguna
+INSERT INTO `users` (`id`, `username`, `password`, `nama_lengkap`, `branch_id`, `role`) VALUES (1, 'admin', '{$default_password_hash}', 'Administrator', NULL, 'admin'), (2, 'user', '{$default_password_hash}', 'User Cabang Pusat', 1, 'user');
 
 -- Data Demo Bagan Akun (COA) untuk user 'admin' (user_id = 1)
 -- Saldo awal neraca sudah diatur di sini.
@@ -441,9 +521,12 @@ CREATE TABLE `employees` (
   `user_id` int(11) NOT NULL,
   `employee_id_number` varchar(50) NOT NULL COMMENT 'Nomor Induk Karyawan',
   `nama_lengkap` varchar(100) NOT NULL,
+  `branch_id` int(11) DEFAULT NULL,
   `division_id` int(11) DEFAULT NULL,
   `position_id` int(11) DEFAULT NULL,
+  `salary_grade_id` int(11) DEFAULT NULL,
   `tanggal_bergabung` date NOT NULL,
+  `ptkp_status` varchar(10) NOT NULL DEFAULT 'TK/0' COMMENT 'Status PTKP untuk PPh 21',
   `status` enum('Aktif','Tidak Aktif') NOT NULL DEFAULT 'Aktif',
   `gaji_pokok` decimal(15,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -454,11 +537,44 @@ CREATE TABLE `employees` (
   UNIQUE KEY `user_employee_id` (`user_id`, `employee_id_number`),
   KEY `division_id` (`division_id`),
   KEY `position_id` (`position_id`),
+  KEY `branch_id` (`branch_id`),
   FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   FOREIGN KEY (`division_id`) REFERENCES `divisions` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`position_id`) REFERENCES `positions` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE SET NULL,
   FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabel untuk menyimpan override komponen gaji per karyawan
+CREATE TABLE `employee_salary_overrides` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` int(11) NOT NULL,
+  `component_id` int(11) NOT NULL,
+  `jumlah` decimal(15,2) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `employee_component` (`employee_id`, `component_id`),
+  FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`component_id`) REFERENCES `salary_components` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabel untuk periode penggajian
+CREATE TABLE `payroll_periods` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `nama_periode` varchar(100) NOT NULL,
+  `tanggal_mulai` date NOT NULL,
+  `tanggal_akhir` date NOT NULL,
+  `status` enum('Open','Closed') NOT NULL DEFAULT 'Open',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_nama_periode` (`user_id`, `nama_periode`),
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Tabel untuk data penggajian
@@ -466,19 +582,127 @@ CREATE TABLE `payrolls` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `employee_id` int(11) NOT NULL,
-  `periode` date NOT NULL COMMENT 'Tanggal pertama bulan periode, cth: 2024-05-01',
+  `period_id` int(11) NOT NULL,
   `gaji_pokok` decimal(15,2) NOT NULL,
   `tunjangan` decimal(15,2) NOT NULL DEFAULT 0.00,
   `potongan` decimal(15,2) NOT NULL DEFAULT 0.00,
   `gaji_bersih` decimal(15,2) NOT NULL,
   `status_pembayaran` enum('Belum Dibayar','Sudah Dibayar') NOT NULL DEFAULT 'Belum Dibayar',
   `tanggal_pembayaran` date DEFAULT NULL,
+  `jurnal_entry_id` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `created_by` int(11) DEFAULT NULL,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `updated_by` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `employee_period` (`employee_id`, `periode`),
+  UNIQUE KEY `employee_period` (`employee_id`, `period_id`),
   FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`period_id`) REFERENCES `payroll_periods` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabel untuk menyimpan rincian komponen gaji per payroll
+CREATE TABLE `payroll_details` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `payroll_id` int(11) NOT NULL,
+  `component_id` int(11) DEFAULT NULL COMMENT 'NULL untuk komponen kalkulasi seperti PPh 21',
+  `nama_komponen` varchar(100) NOT NULL,
+  `jenis` enum('Tunjangan','Potongan','Pajak') NOT NULL,
+  `jumlah` decimal(15,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `payroll_id` (`payroll_id`),
+  FOREIGN KEY (`payroll_id`) REFERENCES `payrolls` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Tabel untuk Absensi Karyawan
+CREATE TABLE `attendances` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` int(11) NOT NULL,
+  `tanggal` date NOT NULL,
+  `status` enum('Hadir','Sakit','Izin','Alpha') NOT NULL DEFAULT 'Alpha',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `employee_date` (`employee_id`,`tanggal`),
   FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabel untuk Status Absensi
+CREATE TABLE `attendance_statuses` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `status_name` varchar(50) NOT NULL,
+  `status_code` varchar(10) NOT NULL,
+  `is_present` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Apakah status ini dihitung sebagai hari kerja',
+  `color` varchar(7) NOT NULL DEFAULT '#868e96',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `created_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_status_code` (`user_id`, `status_code`),
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Cabang (Harus diisi sebelum Users dan Employees)
+INSERT INTO `branches` (`id`, `user_id`, `nama_cabang`, `alamat`, `created_by`) VALUES
+(1, 1, 'Kantor Pusat', 'Jl. Jenderal Sudirman No. 1, Jakarta', 1),
+(2, 1, 'Cabang Bandung', 'Jl. Asia Afrika No. 101, Bandung', 1);
+
+-- Data Demo untuk HRIS & Payroll
+-- Divisi
+INSERT INTO `divisions` (`id`, `user_id`, `nama_divisi`, `deskripsi`, `created_by`) VALUES
+(1, 1, 'Manajemen', 'Divisi pimpinan dan manajerial', 1),
+(2, 1, 'Keuangan & Akuntansi', 'Divisi yang mengelola keuangan dan akuntansi perusahaan', 1),
+(3, 1, 'Operasional Toko', 'Divisi yang bertanggung jawab atas operasional harian toko', 1);
+
+-- Jabatan
+INSERT INTO `positions` (`id`, `user_id`, `division_id`, `nama_jabatan`, `deskripsi`, `created_by`) VALUES
+(1, 1, 1, 'Direktur', 'Pimpinan tertinggi perusahaan', 1),
+(2, 1, 2, 'Manajer Keuangan', 'Kepala divisi keuangan dan akuntansi', 1),
+(3, 1, 2, 'Staf Akuntansi', 'Staf yang menangani pencatatan akuntansi', 1),
+(4, 1, 3, 'Kepala Toko', 'Penanggung jawab operasional toko', 1),
+(5, 1, 3, 'Kasir', 'Staf yang melayani transaksi penjualan', 1);
+
+-- Golongan Gaji
+INSERT INTO `salary_grades` (`id`, `user_id`, `nama_golongan`, `deskripsi`, `created_by`) VALUES
+(1, 1, 'Grade A', 'Untuk level Direksi', 1),
+(2, 1, 'Grade B', 'Untuk level Manajer', 1),
+(3, 1, 'Grade C', 'Untuk level Staf', 1);
+
+-- Komponen Gaji
+INSERT INTO `salary_components` (`id`, `user_id`, `nama_komponen`, `jenis`, `tipe_pembayaran`, `is_taxable`, `created_by`) VALUES
+(1, 1, 'Tunjangan Jabatan', 'Tunjangan', 'Bulanan', 1, 1),
+(2, 1, 'Tunjangan Transport', 'Tunjangan', 'Harian', 1, 1),
+(3, 1, 'Tunjangan Makan', 'Tunjangan', 'Harian', 1, 1),
+(4, 1, 'Potongan BPJS Kesehatan', 'Potongan', 'Bulanan', 0, 1),
+(5, 1, 'Potongan BPJS Ketenagakerjaan', 'Potongan', 'Bulanan', 0, 1);
+
+-- Konfigurasi Gaji
+INSERT INTO `salary_configurations` (`id`, `user_id`, `salary_grade_id`, `created_by`) VALUES (1, 1, 1, 1), (2, 1, 2, 1), (3, 1, 3, 1);
+INSERT INTO `salary_configuration_details` (`configuration_id`, `component_id`, `jumlah`) VALUES
+(1, 1, 5000000.00), (1, 2, 1000000.00), (1, 4, 200000.00), (1, 5, 150000.00),
+(2, 1, 2500000.00), (2, 2, 750000.00), (2, 4, 150000.00), (2, 5, 100000.00),
+(3, 2, 500000.00), (3, 3, 300000.00), (3, 4, 100000.00), (3, 5, 75000.00);
+
+-- Karyawan
+INSERT INTO `employees` (`id`, `user_id`, `employee_id_number`, `nama_lengkap`, `branch_id`, `division_id`, `position_id`, `salary_grade_id`, `tanggal_bergabung`, `ptkp_status`, `status`, `gaji_pokok`, `created_by`) VALUES
+(1, 1, 'EMP-001', 'Budi Santoso', 1, 1, 1, 1, '2022-01-10', 'K/1', 'Aktif', 15000000.00, 1),
+(2, 1, 'EMP-002', 'Citra Lestari', 1, 2, 2, 2, '2022-03-15', 'TK/0', 'Aktif', 10000000.00, 1),
+(3, 1, 'EMP-003', 'Doni Firmansyah', 2, 3, 4, 2, '2023-02-20', 'K/0', 'Aktif', 7000000.00, 1),
+(4, 1, 'EMP-004', 'Eka Putri', 2, 3, 5, 3, '2023-05-01', 'TK/0', 'Aktif', 4500000.00, 1);
+
+-- Periode Gaji
+INSERT INTO `payroll_periods` (`user_id`, `nama_periode`, `tanggal_mulai`, `tanggal_akhir`, `status`, `created_by`) VALUES
+(1, CONCAT('Gaji ', DATE_FORMAT(NOW() - INTERVAL 2 MONTH, '%M %Y')), DATE_FORMAT(NOW() - INTERVAL 2 MONTH, '%Y-%m-01'), LAST_DAY(NOW() - INTERVAL 2 MONTH), 'Closed', 1),
+(1, CONCAT('Gaji ', DATE_FORMAT(NOW() - INTERVAL 1 MONTH, '%M %Y')), DATE_FORMAT(NOW() - INTERVAL 1 MONTH, '%Y-%m-01'), LAST_DAY(NOW() - INTERVAL 1 MONTH), 'Closed', 1),
+(1, CONCAT('Gaji ', DATE_FORMAT(NOW(), '%M %Y')), DATE_FORMAT(NOW(), '%Y-%m-01'), LAST_DAY(NOW()), 'Open', 1);
+
+-- Data Demo Status Absensi
+INSERT INTO `attendance_statuses` (`user_id`, `status_name`, `status_code`, `is_present`, `color`) VALUES
+(1, 'Hadir', 'H', 1, '#28a745'),
+(1, 'Sakit', 'S', 0, '#ffc107'),
+(1, 'Izin', 'I', 0, '#17a2b8'),
+(1, 'Alpha', 'A', 0, '#dc3545');

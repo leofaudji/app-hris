@@ -50,14 +50,17 @@ $router->get('/my-profile/change-password', 'pages/my_profile.php', ['auth']);
 
 // --- Rute Utama Aplikasi Keuangan ---
 $router->get('/karyawan', 'pages/karyawan.php', ['auth']);
+$router->get('/karyawan/add', 'pages/karyawan_form.php', ['auth']);
+$router->get('/karyawan/edit/{id}', 'pages/karyawan_form.php', ['auth']);
 $router->get('/penggajian', 'pages/penggajian.php', ['auth']);
 $router->get('/divisi', 'pages/divisi.php', ['auth']);
 $router->get('/jabatan', 'pages/jabatan.php', ['auth']);
-$router->get('/golongan-absensi', 'pages/golongan_absensi.php', ['auth']);
+$router->get('/absensi', 'pages/absensi.php', ['auth']);
 $router->get('/status-absensi', 'pages/status_absensi.php', ['auth']);
 $router->get('/periode-gaji', 'pages/periode_gaji.php', ['auth']);
 $router->get('/golongan-gaji', 'pages/golongan_gaji.php', ['auth']);
 $router->get('/komponen-gaji', 'pages/komponen_gaji.php', ['auth']);
+$router->get('/cabang', 'pages/cabang.php', ['auth', 'admin']);
 $router->get('/konfigurasi-gaji', 'pages/konfigurasi_gaji.php', ['auth']);
 $router->get('/transaksi', 'pages/transaksi.php', ['auth']);
 $router->get('/daftar-jurnal', 'pages/daftar_jurnal.php', ['auth']);
@@ -142,10 +145,24 @@ $router->get('/api/karyawan', 'api/karyawan_handler.php', ['auth']);
 $router->post('/api/karyawan', 'api/karyawan_handler.php', ['auth']);
 $router->get('/api/penggajian', 'api/penggajian_handler.php', ['auth']);
 $router->post('/api/penggajian', 'api/penggajian_handler.php', ['auth']);
+$router->get('/api/absensi', 'api/absensi_handler.php', ['auth']);
+$router->post('/api/absensi', 'api/absensi_handler.php', ['auth']);
+$router->get('/api/status-absensi', 'api/status_absensi_handler.php', ['auth']);
+$router->post('/api/status-absensi', 'api/status_absensi_handler.php', ['auth']);
 $router->get('/api/divisi', 'api/divisi_handler.php', ['auth']);
 $router->post('/api/divisi', 'api/divisi_handler.php', ['auth']);
+$router->get('/api/cabang', 'api/cabang_handler.php', ['auth', 'admin']);
+$router->post('/api/cabang', 'api/cabang_handler.php', ['auth', 'admin']);
+$router->get('/api/periode-gaji', 'api/periode_gaji_handler.php', ['auth']);
+$router->post('/api/periode-gaji', 'api/periode_gaji_handler.php', ['auth']);
 $router->get('/api/jabatan', 'api/jabatan_handler.php', ['auth']);
 $router->post('/api/jabatan', 'api/jabatan_handler.php', ['auth']);
+$router->get('/api/golongan-gaji', 'api/golongan_gaji_handler.php', ['auth']);
+$router->post('/api/golongan-gaji', 'api/golongan_gaji_handler.php', ['auth']);
+$router->get('/api/komponen-gaji', 'api/komponen_gaji_handler.php', ['auth']);
+$router->post('/api/komponen-gaji', 'api/komponen_gaji_handler.php', ['auth']);
+$router->get('/api/konfigurasi-gaji', 'api/konfigurasi_gaji_handler.php', ['auth']);
+$router->post('/api/konfigurasi-gaji', 'api/konfigurasi_gaji_handler.php', ['auth']);
 
 
 
